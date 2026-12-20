@@ -31,8 +31,8 @@ a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
 
 /* sticky header */
-header.bar{position:sticky;top:0;z-index:50;padding-top:env(safe-area-inset-top,0px);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
-header.bar.stuck{background:rgba(12,43,48,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:var(--line)}
+header.topbar{position:sticky;top:0;z-index:50;padding-top:env(safe-area-inset-top,0px);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+header.topbar.stuck{background:rgba(12,43,48,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:var(--line)}
 nav{display:flex;align-items:center;justify-content:space-between;height:68px}
 .logo{font:800 22px var(--head);text-decoration:none;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .logo span{color:var(--clock)}
@@ -206,8 +206,8 @@ footer{padding:28px 0 40px;color:var(--muted);font-size:14.5px;display:flex;just
 </style>
 </head>
 <body>
-<header class="bar" id="bar"><div class="wrap"><nav>
-  <a class="logo" href="#top"><i class="dot"></i>Zero<span>Hour</span></a>
+<header class="topbar" id="bar"><div class="wrap"><nav>
+  <a class="logo" href="#top"><i class="dot"></i><div>Zero<span>Hour</span></div></a>
   <div class="links">
     <a href="#features">Features</a><a href="#nuke">Anti-nuke</a><a href="#faq">FAQ</a>
     <a class="btn sm ghost" href="#docs">Read docs</a>
