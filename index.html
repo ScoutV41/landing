@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZeroHour – Anti-raid and anti-nuke for Discord</title>
+<meta name="claude:search" content="Landing page for ZeroHour, a Discord moderation bot that watches new members, scores their messages, softbans raiders, and restores a server after a rogue admin nukes it. Has a live raid simulator, animated scoring, anti-nuke timeline, docs tabs and FAQ. Similar to a Carl-bot style bot website.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="ZeroHour watches every new account, softbans raiders, and rebuilds your server after a nuke.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c2b30;--panel:#123a40;--line:#235a61;--text:#e3f1ee;--muted:#8fb0ac;
+  --clock:#f4d35e;--ban:#ff6b6b;--ok:#7fd8b0;
+  --head:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c2b30}}
+:root[data-theme="dark"]{--bg:#0c2b30}
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.6 var(--body);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:56px 56px;opacity:.16;mask-image:radial-gradient(ellipse 70% 55% at 70% 20%,#000,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse 70% 55% at 70% 20%,#000,transparent 75%)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--clock);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* sticky header */
+header.bar{position:sticky;top:0;z-index:50;padding-top:env(safe-area-inset-top,0px);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+header.bar.stuck{background:rgba(12,43,48,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{font:800 22px var(--head);text-decoration:none;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.logo span{color:var(--clock)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--clock);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(244,211,94,.6)}70%{box-shadow:0 0 0 10px rgba(244,211,94,0)}100%{box-shadow:0 0 0 0 rgba(244,211,94,0)}}
+nav .links{display:flex;gap:26px;align-items:center;font-size:15px;color:var(--muted)}
+nav .links a{text-decoration:none}
+nav .links a:hover{color:var(--text)}
+.btn{display:inline-block;position:relative;overflow:hidden;background:var(--clock);color:#0c2b30;font:600 16px var(--body);padding:13px 22px;border-radius:6px;text-decoration:none;border:0;cursor:pointer;transition:transform .2s}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%)}
+.btn:hover{transform:translateY(-2px)}
+.btn:hover::after{transform:translateX(120%);transition:transform .7s}
+.btn.sm{padding:9px 16px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--muted)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:48px 0 56px}
+h1{font:800 clamp(44px,7vw,84px)/.95 var(--head);letter-spacing:-.03em;margin:0 0 22px}
+h1 .w{display:inline-block;opacity:0;transform:translateY(.5em) rotate(2deg);animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.lead{font-size:19px;color:var(--muted);max-width:30em;margin:0 0 30px}
+.lead b{color:var(--text);font-weight:500}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.clock{display:flex;align-items:center;gap:16px;margin-top:8px;font-family:var(--head)}
+.ring{width:64px;height:64px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .t{stroke:var(--line)}
+.ring .p{stroke:var(--clock);stroke-linecap:round;stroke-dasharray:176;animation:sweep 6s linear infinite}
+@keyframes sweep{from{stroke-dashoffset:0}to{stroke-dashoffset:176}}
+.clock b{font:800 30px var(--head);font-variant-numeric:tabular-nums;display:block;line-height:1}
+.clock small{font:400 14px var(--body);color:var(--muted)}
+
+/* simulator */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);transition:box-shadow .4s,border-color .4s}
+.sim.raiding{border-color:var(--ban);box-shadow:0 0 0 1px var(--ban),0 0 50px -8px rgba(255,107,107,.45);animation:shake .4s 2}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.sim-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.mode{padding:3px 10px;border-radius:99px;border:1px solid var(--line);font-weight:600;color:var(--ok);transition:color .3s,border-color .3s}
+.mode.raid{color:var(--ban);border-color:var(--ban);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.45}}
+.feed{height:318px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 0}
+.row{display:grid;grid-template-columns:1fr 92px 74px;gap:12px;align-items:center;padding:8px 16px;font-size:14px;animation:slide .35s ease-out;transition:opacity .5s,background .3s}
+@keyframes slide{from{opacity:0;transform:translateY(14px)}}
+.row .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .who small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--clock);transition:width .35s}
+.tag{font-size:13px;font-weight:600;text-align:right;color:var(--muted)}
+.row.banned{animation:slam .5s;background:rgba(255,107,107,.1)}
+@keyframes slam{30%{transform:scale(1.03);background:rgba(255,107,107,.4)}}
+.row.banned .bar i{background:var(--ban)}
+.row.banned .tag{color:var(--ban)}
+.row.banned .who{text-decoration:line-through;text-decoration-color:var(--ban)}
+.row.safe .tag{color:var(--ok)}
+.row.safe{opacity:.55}
+.sim-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.sim-foot button{background:none;border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:6px;font:500 13.5px var(--body);cursor:pointer;transition:.2s}
+.sim-foot button:hover:not(:disabled){border-color:var(--ban);color:var(--ban)}
+.sim-foot button:disabled{opacity:.5;cursor:default}
+
+/* mod-log ticker */
+.ticker{border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:12px 0;font:500 14px ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+.ticker div{display:inline-block;animation:scroll 55s linear infinite}
+.ticker:hover div{animation-play-state:paused}
+.ticker span{margin-right:48px}
+.ticker em{font-style:normal;color:var(--ban)}.ticker i{font-style:normal;color:var(--ok)}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* sections */
+section{padding:84px 0}
+.edge{border-top:1px solid var(--line)}
+h2{font:800 clamp(30px,4.4vw,46px)/1.05 var(--head);letter-spacing:-.02em;margin:0 0 16px;max-width:16em}
+.sub{color:var(--muted);max-width:36em;margin:0 0 40px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+h3{font:600 18px var(--body);margin:0 0 6px}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:64px}
+.stat{background:var(--panel);padding:26px 22px}
+.stat b{font:800 clamp(34px,4.6vw,52px)/1 var(--head);color:var(--clock);display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:14.5px;color:var(--muted)}
+
+/* what it does */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:64px}
+.card{border:1px solid var(--line);border-radius:10px;padding:24px;background:linear-gradient(160deg,var(--panel),transparent);transition:transform .3s,border-color .3s}
+.card:hover{transform:translateY(-4px);border-color:var(--clock)}
+.card svg{width:34px;height:34px;stroke:var(--clock);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+
+.steps p{margin:0 0 22px;color:var(--muted)}
+.steps h3{color:var(--text)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:14px}
+td:last-child,th:last-child{text-align:right}
+td:last-child{font-variant-numeric:tabular-nums;color:var(--clock);font-weight:600;white-space:nowrap}
+.pts td:first-child{position:relative}
+.pts td:first-child::before{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--w);background:var(--clock);transform-origin:left;transform:scaleX(0);transition:transform 1s cubic-bezier(.2,.8,.2,1) .2s}
+.in .pts td:first-child::before,.pts.in td:first-child::before{transform:scaleX(1)}
+.note{margin:14px 14px 0;font-size:14.5px;color:var(--muted)}
+.note b{color:var(--text);font-weight:600}
+
+/* nuke timeline */
+.tl{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 0;font-size:14.5px}
+.ev{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:9px 18px;opacity:.18;transition:opacity .5s}
+.ev.on{opacity:1}
+.ev time{font:500 13px ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+.ev.bad b{color:var(--ban)}.ev.good b{color:var(--ok)}.ev.mid b{color:var(--clock)}
+.meter{height:5px;margin:8px 18px 4px;background:var(--line);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ban);transition:width 1.6s}
+.restore{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin:22px 0 0;padding:0;list-style:none}
+.restore li{padding-left:22px;position:relative;color:var(--muted);font-size:15.5px}
+.restore li::before{content:"";position:absolute;left:0;top:.7em;width:10px;height:2px;background:var(--ok)}
+.restore b{color:var(--text);font-weight:500}
+
+/* docs */
+.docs{display:grid;grid-template-columns:210px 1fr;gap:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.tabs{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:10px}
+.tabs button{background:none;border:0;color:var(--muted);text-align:left;font:500 15.5px var(--body);padding:11px 14px;border-radius:6px;cursor:pointer;position:relative;transition:.2s}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--text);background:rgba(244,211,94,.1)}
+.tabs button[aria-selected="true"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--clock)}
+.pane{padding:28px 30px 30px 0;animation:rise .4s both}
+.pane[hidden]{display:none}
+.pane h3{font:800 24px var(--head);margin:0 0 12px}
+.pane p,.pane li{color:var(--muted);font-size:16px}
+.pane ol,.pane ul{padding-left:20px;margin:0 0 14px}
+.pane li{margin-bottom:8px}
+.pane b{color:var(--text);font-weight:500}
+code{background:#08201f;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font:14px ui-monospace,Menlo,Consolas,monospace;color:#cfe6e1}
+
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{cursor:pointer;font-weight:600;list-style:none;padding-right:30px;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:0;top:-3px;color:var(--clock);font-size:24px;transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(135deg)}
+.faq p{margin:10px 0 0;color:var(--muted);max-width:44em;animation:rise .35s both}
+.faq-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+
+.final{text-align:center;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.final h2,.final .sub{margin-inline:auto}
+.pulse{display:inline-block;position:relative}
+.pulse::before,.pulse::after{content:"";position:absolute;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:1px solid var(--clock);opacity:0;pointer-events:none;animation:ping 3.6s ease-out infinite}
+.pulse::after{animation-delay:1.8s}
+.pulse .btn{z-index:1}
+@keyframes ping{from{transform:scale(.8);opacity:.5}to{transform:scale(4.2);opacity:0}}
+.final .wrap{position:relative;z-index:1}
+footer{padding:28px 0 40px;color:var(--muted);font-size:14.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+
+@media (max-width:860px){
+  .hero,.split,.faq-grid{grid-template-columns:1fr;gap:36px}
+  .faq-grid{gap:0}
+  .stats{grid-template-columns:1fr 1fr}
+  .feat{grid-template-columns:1fr}
+  .restore{grid-template-columns:1fr}
+  .docs{grid-template-columns:1fr;gap:0}
+  .tabs{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .tabs button{white-space:nowrap}
+  .pane{padding:24px}
+  nav .links a:not(.btn){display:none}
+  .row{grid-template-columns:1fr 64px 66px;padding:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  h1 .w,.rv{opacity:1;transform:none}.ev{opacity:1}.pts td:first-child::before{transform:scaleX(1)}
+}
+</style>
+</head>
+<body>
+<header class="bar" id="bar"><div class="wrap"><nav>
+  <a class="logo" href="#top"><i class="dot"></i>Zero<span>Hour</span></a>
+  <div class="links">
+    <a href="#features">Features</a><a href="#nuke">Anti-nuke</a><a href="#faq">FAQ</a>
+    <a class="btn sm ghost" href="#docs">Read docs</a>
+    <a class="btn sm" data-invite href="#">Add to Discord</a>
+  </div>
+</nav></div></header>
+
+<main>
+<div class="wrap">
+  <div class="hero" id="top">
+    <div>
+      <h1><span class="w" style="animation-delay:.05s">Raids</span> <span class="w" style="animation-delay:.15s">end</span> <span class="w" style="animation-delay:.25s">before</span> <span class="w" style="animation-delay:.35s">they</span> <span class="w" style="animation-delay:.45s">start.</span></h1>
+      <p class="lead">ZeroHour puts every new account on a short watch. <b>Spam, invite links and copy-pasted messages add up to a score,</b> and a raider who crosses the line is softbanned with their messages wiped. If an admin goes rogue, it rebuilds what they deleted.</p>
+      <div class="clock" aria-hidden="true">
+        <svg class="ring" viewBox="0 0 64 64"><circle class="t" cx="32" cy="32" r="28"/><circle class="p" cx="32" cy="32" r="28"/></svg>
+        <div><b id="cd">06:00</b><small>the watch window every new member starts with</small></div>
+      </div>
+    </div>
+    <div class="sim" id="sim" aria-label="Live demo of new accounts being scored">
+      <div class="sim-top"><span>#general · new accounts</span><span class="mode" id="mode">Normal</span></div>
+      <div class="feed" id="feed"></div>
+      <div class="sim-foot"><span id="stat">Demo only. Nothing real is banned.</span><button id="raidBtn" type="button">Simulate a raid</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="ticker" aria-hidden="true"><div id="tk"></div></div>
+
+<section id="features"><div class="wrap">
+  <div class="stats rv">
+    <div class="stat"><b data-n="6">0</b><span>minute watch window for every new account</span></div>
+    <div class="stat"><b data-n="12">0</b><span>points to trigger a softban</span></div>
+    <div class="stat"><b data-n="8">0</b><span>joins in 30 seconds starts raid mode</span></div>
+    <div class="stat"><b data-n="5">0</b><span>minutes between server snapshots</span></div>
+  </div>
+
+  <h2 class="rv">What ZeroHour does</h2>
+  <p class="sub rv">Two jobs: stop raids as they happen, and clean up if someone with power wrecks the server.</p>
+  <div class="feat">
+    <div class="card rv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Watches new accounts</h3><p>Humans, bots and apps are all watched for their first minutes in your server. Regulars are never touched.</p></div>
+    <div class="card rv"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg><h3>Scores behavior</h3><p>Links, invites, mass pings, bursts and copy-paste spam each add points, so a real newcomer saying hi isn't flagged.</p></div>
+    <div class="card rv"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><h3>Softbans raiders</h3><p>A ban followed by an instant unban. The account is removed and its recent messages are wiped.</p></div>
+    <div class="card rv"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-3 2.5-5 5-5M21 19c0-3-2.5-5-5-5"/></svg><h3>Catches coordination</h3><p>Same message from several watched accounts, or one account in several channels, and they all go together.</p></div>
+    <div class="card rv"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><h3>Raid mode</h3><p>A sudden wave of joins tightens everything: longer watch windows and a lower ban threshold.</p></div>
+    <div class="card rv"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><h3>Anti-nuke and restore</h3><p>Mass deletes, bans and webhook spam trip a limit. The attacker loses their roles and the server is rebuilt from a snapshot.</p></div>
+  </div>
+
+  <div class="split">
+    <div class="steps">
+      <h3 class="rv">How a raid plays out</h3>
+      <p class="rv">New members are watched for 6 minutes. During that time each message earns points for what it contains.</p>
+      <p class="rv">At 12 points the account is softbanned. Bans run through a paced queue per server, so mass cleanups don't hit Discord's rate limits.</p>
+      <p class="rv">When 3 watched accounts send the same text, all of them go. When 8 people join in 30 seconds, raid mode starts for 10 minutes and the watch windows triple.</p>
+    </div>
+    <div class="scroll rv" id="ptsWrap">
+      <table class="pts">
+        <thead><tr><th>What the message has</th><th>Points</th></tr></thead>
+        <tbody>
+          <tr><td style="--w:20%">Plain message</td><td>1</td></tr>
+          <tr><td style="--w:60%">Link</td><td>3</td></tr>
+          <tr><td style="--w:100%">Discord invite</td><td>5</td></tr>
+          <tr><td style="--w:100%">Mass mention (5+ users or roles)</td><td>5</td></tr>
+          <tr><td style="--w:40%">Duplicate of another watched account</td><td>+2</td></tr>
+          <tr><td style="--w:40%">Burst (over 5 messages in 10 seconds)</td><td>+2</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Every value is adjustable.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="nuke" class="edge"><div class="wrap">
+  <h2 class="rv">When an admin account goes bad, it undoes the damage.</h2>
+  <p class="sub rv">ZeroHour counts destructive actions per person from your audit log. A hacked admin or malicious bot hits a limit fast.</p>
+  <div class="split">
+    <div class="rv">
+      <div class="tl" id="tl">
+        <div class="ev bad"><time>0:00</time><span><b>Channel deleted</b> by <code>rogue_admin</code></span></div>
+        <div class="ev bad"><time>0:02</time><span><b>Channel deleted</b> · <b>Role deleted</b></span></div>
+        <div class="ev bad"><time>0:03</time><span><b>3rd delete in 10s</b> · limit reached</span></div>
+        <div class="meter"><i id="mt"></i></div>
+        <div class="ev mid"><time>0:03</time><span><b>Roles stripped</b> · owner pinged</span></div>
+        <div class="ev mid"><time>0:13</time><span><b>Attacker quiet for 10s</b> · starting restore</span></div>
+        <div class="ev good"><time>0:19</time><span><b>Roles, channels and bans restored</b> from snapshot</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="scroll rv">
+        <table>
+          <thead><tr><th>Action</th><th>Trips at</th></tr></thead>
+          <tbody>
+            <tr><td>Channels or roles deleted</td><td>3 in 10s</td></tr>
+            <tr><td>Channels or roles created</td><td>6 in 10s</td></tr>
+            <tr><td>Role edits</td><td>5 in 10s</td></tr>
+            <tr><td>Bans or kicks</td><td>4 in 30s</td></tr>
+            <tr><td>Webhooks created</td><td>3 in 10s</td></tr>
+            <tr><td>Bots added</td><td>2 in 60s</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Trusted admins get limits 2.5× higher but are still watched.</p>
+      </div>
+      <ul class="restore rv">
+        <li><b>Deleted roles</b> return with their members</li>
+        <li><b>Deleted channels</b> return in their categories</li>
+        <li><b>Role edits</b> like a surprise Administrator are reverted</li>
+        <li><b>Banned members</b> are unbanned</li>
+        <li><b>Spam channels, roles and webhooks</b> are removed</li>
+        <li><b>Kicks</b> can't be undone, and the report says so</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="docs" class="edge"><div class="wrap">
+  <h2 class="rv">Docs</h2>
+  <p class="sub rv">Everything you need to get ZeroHour running and tuned.</p>
+  <div class="docs rv">
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" aria-selected="true" data-t="p1">Getting started</button>
+      <button role="tab" aria-selected="false" data-t="p2">Permissions</button>
+      <button role="tab" aria-selected="false" data-t="p3">Watch and scoring</button>
+      <button role="tab" aria-selected="false" data-t="p4">Anti-nuke</button>
+      <button role="tab" aria-selected="false" data-t="p5">Troubleshooting</button>
+    </div>
+    <div>
+      <div class="pane" id="p1" role="tabpanel">
+        <h3>Getting started</h3>
+        <ol>
+          <li>Click <b>Add to Discord</b> and pick your server.</li>
+          <li>Open <b>Server Settings, Roles</b> and drag the ZeroHour role <b>above</b> every role it may need to strip or ban.</li>
+          <li>Create a private mod channel and give ZeroHour <b>View Channel</b> and <b>Send Messages</b> there. Reports and logs are posted to it.</li>
+          <li>That's it. New members are watched from their next join, and anti-nuke snapshots start right away.</li>
+        </ol>
+      </div>
+      <div class="pane" id="p2" role="tabpanel" hidden>
+        <h3>Permissions</h3>
+        <p>The invite asks only for what each feature needs:</p>
+        <ul>
+          <li><b>Ban Members</b> for softbans, and for banning rogue bots.</li>
+          <li><b>View Audit Log</b> so anti-nuke can see who did what.</li>
+          <li><b>Manage Roles</b> to strip an attacker's roles and recreate deleted ones.</li>
+          <li><b>Manage Channels</b> to recreate deleted channels and remove spam ones.</li>
+          <li><b>Manage Webhooks</b> to remove webhook spam.</li>
+          <li><b>View Channels</b> and <b>Send Messages</b> to read activity and post reports.</li>
+        </ul>
+        <p>ZeroHour can never act on the server owner, and it can't touch roles above its own.</p>
+      </div>
+      <div class="pane" id="p3" role="tabpanel" hidden>
+        <h3>Watch and scoring</h3>
+        <p>Every join starts a <b>6 minute</b> watch. Messages score <code>1</code> plain, <code>3</code> link, <code>5</code> invite, <code>5</code> mass mention, with <code>+2</code> for a duplicate and <code>+2</code> for a burst. Reaching <code>12</code> triggers a softban.</p>
+        <p>Short messages like "hi" never count as duplicates, but links and mentions always do, since raiders paste those bare. Trusted roles and allowlisted bots are skipped entirely.</p>
+        <p>In <b>raid mode</b> the threshold is halved, watch windows are 3× longer, and only 2 matching accounts are needed to count as coordinated.</p>
+      </div>
+      <div class="pane" id="p4" role="tabpanel" hidden>
+        <h3>Anti-nuke</h3>
+        <p>When someone trips a limit, ZeroHour strips their dangerous roles (or bans them, if it's a bot), pings the owner, and waits for them to stop. After 10 quiet seconds it restores from the latest snapshot and posts a report.</p>
+        <p>Snapshots cover channels, roles, permission overwrites and role members. They are taken every 5 minutes, the last 12 are kept, and new ones pause for 30 minutes after an incident so a bad state isn't saved over a good one.</p>
+        <p>If the attacker is still active after 2 minutes, the restore is skipped so it doesn't fight them. Stop them first, then it can rebuild.</p>
+      </div>
+      <div class="pane" id="p5" role="tabpanel" hidden>
+        <h3>Troubleshooting</h3>
+        <ul>
+          <li><b>Nothing gets banned:</b> check that ZeroHour's role is above the member's roles.</li>
+          <li><b>No logs appear:</b> make sure the log channel is set and ZeroHour can send messages in it.</li>
+          <li><b>Couldn't revert a role:</b> managed roles and roles above ZeroHour's can't be edited. Move its role higher.</li>
+          <li><b>Restore was skipped:</b> the attacker was still acting. Remove their access, and restore on the next quiet moment.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="faq" class="edge"><div class="wrap faq">
+  <h2 class="rv">Questions</h2>
+  <div class="faq-grid">
+    <div>
+      <details><summary>Will it ban my real new members?</summary><p>Only if they behave like a raid: around a dozen points of links, invites, mass pings or duplicated text inside their first six minutes. Reports in your log channel show exactly who was caught and why.</p></details>
+      <details><summary>What's a softban?</summary><p>A ban followed right away by an unban. The account is removed and its recent messages are purged, but it isn't blocked from coming back.</p></details>
+      <details><summary>Does it work against other bots?</summary><p>Yes. Bots and apps that join are watched like any other account, and bots that trip the anti-nuke limits are banned. Bots you add on purpose can be allowlisted.</p></details>
+      <details><summary>Can it fight an attacker who's still active?</summary><p>It stops them first, then waits for a quiet moment before restoring. If they're still acting after two minutes, it skips the restore and pings you.</p></details>
+    </div>
+    <div>
+      <details><summary>Can it stop the server owner?</summary><p>No. Discord doesn't allow bots to act on the owner. Keep your owner account secured with 2FA.</p></details>
+      <details><summary>Can my staff be exempt?</summary><p>Yes. Trusted roles are never touched by the new-member watch, and trusted admins get higher anti-nuke limits while staying monitored.</p></details>
+      <details><summary>What can't it undo?</summary><p>Kicks, since a kicked member has to rejoin with an invite. The restore report lists how many were kicked.</p></details>
+      <details><summary>Does it read my messages?</summary><p>It only evaluates messages from accounts in their watch window, to score them for spam and raids. That's why it needs Message Content access.</p></details>
+    </div>
+  </div>
+</div></section>
+
+<section class="final edge"><div class="wrap">
+  <h2 class="rv">Set it up before you need it.</h2>
+  <p class="sub rv">Add ZeroHour, point it at a log channel, and let it watch your next join.</p>
+  <div class="pulse"><a class="btn" data-invite href="#">Add to Discord</a></div>
+</div></section>
+<div class="wrap"><footer><span>ZeroHour</span><span>Not affiliated with Discord Inc.</span></footer></div>
+</main>
+
+<script>
+var INVITE="https://discord.com/oauth2/authorize?client_id=1561087956775735436&permissions=4504699944373398&integration_type=0&scope=bot";
+document.querySelectorAll("[data-invite]").forEach(function(a){a.href=INVITE;a.target="_blank";a.rel="noopener"});
+var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* sticky header */
+var bar=document.getElementById("bar");
+function onScroll(){bar.classList.toggle("stuck",window.scrollY>10)}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+/* hero countdown */
+var cd=document.getElementById("cd"),left=360;
+setInterval(function(){left=left<=0?360:left-1;cd.textContent="0"+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")},1000);
+
+/* mod-log ticker */
+var lines=['<i>✓</i> watch started · new account','<em>softban</em> · score 13 · invite link x2','<i>✓</i> cleared after 6:00','<em>softban</em> · same text from 3 accounts','<span style="color:var(--clock)">raid mode on</span> · 9 joins / 30s','<em>strip roles</em> · 3 channel deletes in 10s','<i>restored</i> · 4 roles, 7 channels','<em>softban</em> · mass mention x5'];
+var tk=document.getElementById("tk"),h=lines.map(function(l){return"<span>"+l+"</span>"}).join("");tk.innerHTML=h+h+h+h;
+
+/* reveal + counters + timeline */
+function count(el){var n=+el.dataset.n,t=0;(function s(){t++;el.textContent=Math.round(n*Math.min(1,t/40));if(t<40)requestAnimationFrame(s)})()}
+function runTl(){
+  var evs=document.querySelectorAll("#tl .ev"),d=0;
+  evs.forEach(function(e,i){setTimeout(function(){e.classList.add("on");if(i===2)document.getElementById("mt").style.width="100%"},reduce?0:d);d+=i<3?650:1100});
+  if(reduce)document.getElementById("mt").style.width="100%";
+}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){
+  if(!e.isIntersecting)return;var el=e.target;el.classList.add("in");io.unobserve(el);
+  el.querySelectorAll("[data-n]").forEach(count);
+  if(el.querySelector("#tl"))runTl();
+})},{threshold:.2});
+document.querySelectorAll(".rv").forEach(function(el,i){el.style.transitionDelay=(i%3)*80+"ms";io.observe(el)});
+
+/* docs tabs */
+var tabs=document.querySelectorAll("#tabs button");
+tabs.forEach(function(b){b.addEventListener("click",function(){
+  tabs.forEach(function(x){x.setAttribute("aria-selected",x===b)});
+  document.querySelectorAll(".pane").forEach(function(p){p.hidden=p.id!==b.dataset.t});
+})});
+
+/* demo simulator */
+var sim=document.getElementById("sim"),feed=document.getElementById("feed"),modeEl=document.getElementById("mode"),stat=document.getElementById("stat"),btn=document.getElementById("raidBtn");
+var names=["moonbeam","kris_","t3mpest","ayla.k","spamlord","nitro_free","jun","freegifts9","dani","vexx","oakley","claim_now","rowan","ping_all","mira"];
+var raiders=["free nitro → discord.gg/x7Kq","@everyone claim gift","join discord.gg/9aZp","nudes in bio","check my link www.s.cc/win"];
+var normal=["hey everyone","anyone know the rules?","nice server","hello!","thanks for the invite"];
+var raid=false,banned=0,seq=0;
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function spawn(bad){
+  var r=document.createElement("div");r.className="row";
+  var limit=raid?6:12,pts=0;
+  r.innerHTML='<div class="who"></div><div class="bar"><i></i></div><div class="tag">watching</div>';
+  r.querySelector(".who").innerHTML=pick(names)+(++seq)+"<small></small>";
+  r.querySelector("small").textContent=bad?pick(raiders):pick(normal);
+  feed.appendChild(r);
+  while(feed.children.length>7)feed.removeChild(feed.firstChild);
+  var bar=r.querySelector("i"),tag=r.querySelector(".tag"),steps=bad?[4,4,5]:[1,1,0],i=0;
+  (function tick(){
+    if(!r.parentNode)return;
+    if(i<steps.length){pts+=steps[i++];bar.style.width=Math.min(100,pts/limit*100)+"%";
+      if(bad&&pts>=limit){r.classList.add("banned");tag.textContent="softbanned";banned++;stat.textContent=banned+" softbanned in this demo";return}
+      setTimeout(tick,700)}
+    else if(!bad){r.classList.add("safe");tag.textContent="cleared"}
+    else setTimeout(tick,500)
+  })();
+}
+function loop(){spawn(Math.random()<(raid?.8:.2));setTimeout(loop,raid?650:1500)}
+btn.addEventListener("click",function(){
+  if(raid)return;raid=true;sim.classList.add("raiding");modeEl.textContent="Raid mode";modeEl.classList.add("raid");btn.disabled=true;
+  setTimeout(function(){raid=false;sim.classList.remove("raiding");modeEl.textContent="Normal";modeEl.classList.remove("raid");btn.disabled=false},9000);
+});
+if(reduce){for(var k=0;k<4;k++)spawn(k==2)}else loop();
+</script>
+</body>
+</html>
